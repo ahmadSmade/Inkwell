@@ -2,7 +2,8 @@
 import { makePostService, PostRepo } from "@/lib/postService";
 const post = { id: "p1", authorId: "u1" };
 const repo = (): jest.Mocked<PostRepo> => ({
-  findAll: jest.fn(),
+  findAll: jest.fn().mockResolvedValue([]),
+  count: jest.fn().mockResolvedValue(45),
   findById: jest.fn().mockResolvedValue(post),
   create: jest.fn(),
   update: jest.fn().mockResolvedValue({}),
@@ -31,4 +32,10 @@ test("missing post gives 404", async () => {
   await expect(makePostService(r).get("nope")).rejects.toMatchObject({
     status: 404,
   });
+});
+test('list clamps page size and computes the offset', async () => {
+  const r = repo();
+  const result = await makePostService(r).list(3, 500);
+  expect(r.findAll).toHaveBeenCalledWith({ skip: 100, take: 50 });
+  expect(result).toMatchObject({ total: 45, page: 3, limit: 50 });
 });
